@@ -1,5 +1,7 @@
 """Tests for the coding agent registry and the commands generated from it."""
 
+import os
+import subprocess
 from unittest.mock import patch
 
 import pytest
@@ -43,3 +45,19 @@ def test_exec_agent_runs_spec_command_with_prompt_on_stdin(name, tmp_path):
     assert kwargs['command'] == AGENTS[name].command
     assert kwargs['stdin_input'] == 'Fix the tests'
     assert kwargs['live'] is True
+
+
+def test_agy_passes_stdin_prompt_as_one_argument(tmp_path):
+    """agy takes its prompt as a flag value; quotes, newlines and `$` must survive."""
+    fake = tmp_path / "agy"
+    fake.write_text('#!/bin/sh\nprintf "<%s>" "$@"\n')
+    fake.chmod(0o755)
+    prompt = '-fix "this" $(echo no)\nand `that`'
+
+    result = subprocess.run(
+        ["sh", "-c", AGENTS["agy"].command],
+        input=prompt + "\n", capture_output=True, text=True, check=True,
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+    )
+
+    assert result.stdout == f"<--dangerously-skip-permissions><--print={prompt}>"

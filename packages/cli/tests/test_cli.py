@@ -247,6 +247,16 @@ class TestCLI:
         assert result.exit_code != 0
         assert "DEV_NAME and PROMPT are required unless using --auth" in result.output
 
+    def test_agy_auth_shows_instructions(self):
+        """Test antigravity --auth shows the Antigravity sign-in and API key setup."""
+        runner = CliRunner()
+        result = runner.invoke(cli, ['agy', '--auth'])
+
+        assert result.exit_code == 0
+        assert "devs shell" in result.output
+        assert "GEMINI_API_KEY" in result.output
+        assert '{"modelProvider": "gemini"}' in result.output
+
     def test_codex_missing_args(self):
         """Test codex command without required args (not using --auth)."""
         runner = CliRunner()

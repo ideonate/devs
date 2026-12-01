@@ -583,6 +583,27 @@ def _show_hermes_auth(debug: bool) -> None:
     console.print("The env file is mounted into every devcontainer and loaded on each shell.")
 
 
+def _show_agy_auth(debug: bool) -> None:
+    """Explain how to sign in to Antigravity, whose login is shared by devcontainers."""
+    settings_file = config.antigravity_config_dir / "antigravity-cli" / "settings.json"
+    console.print("🔐 Antigravity authentication for devcontainers")
+    console.print("")
+    console.print("Sign in with a Google account once, from any devcontainer:")
+    console.print("   [cyan]devs shell <dev-name>[/cyan]")
+    console.print("   [cyan]agy[/cyan]   # open the URL it prints, then paste the code back")
+    console.print("")
+    console.print("The login is shared with all devcontainers through:")
+    console.print(f"   {config.antigravity_config_dir}", soft_wrap=True)
+    console.print("")
+    console.print("Or use a Gemini API key. Add it to [cyan]~/.devs/envs/default/.env[/cyan] (or a project-specific env dir):")
+    console.print("   [dim]GEMINI_API_KEY=<key>[/dim]")
+    console.print("and select it, because the key alone has no effect, in:")
+    console.print(f"   {settings_file}", soft_wrap=True)
+    console.print('   [dim]{"modelProvider": "gemini"}[/dim]')
+    console.print("")
+    console.print("These settings are shared, so every devcontainer then needs the key for agy to start.")
+
+
 def _handle_codex_auth(api_key: str, debug: bool) -> None:
     """Handle Codex authentication setup.
 
@@ -667,6 +688,11 @@ _add_agent_command(
     "hermes",
     auth_help='Show Hermes (OpenRouter) authentication setup instructions',
     handle_auth=_show_hermes_auth,
+)
+_add_agent_command(
+    "agy",
+    auth_help='Show Antigravity authentication setup instructions',
+    handle_auth=_show_agy_auth,
 )
 
 

@@ -324,19 +324,21 @@ The `--live` flag mounts the current directory directly into the container witho
 
 ### AI Assistant Commands
 
-Claude (Anthropic), Codex (OpenAI) and Hermes Agent (Nous Research, open source) are
-supported with similar interfaces:
+Claude (Anthropic), Codex (OpenAI), Hermes Agent (Nous Research, open source) and
+Antigravity (Google) are supported with similar interfaces:
 
 - `devs claude <name> "<prompt>"` - Execute Claude CLI in devcontainer
 - `devs codex <name> "<prompt>"` - Execute OpenAI Codex CLI in devcontainer
 - `devs hermes <name> "<prompt>"` - Execute Hermes Agent in devcontainer (via OpenRouter)
+- `devs agy <name> "<prompt>"` - Execute Google Antigravity CLI (`agy`) in devcontainer
+- `devs agy --auth` - Show how to sign in to Antigravity
 - `devs hermes --auth` - Show how to configure the OpenRouter key for Hermes
 - `devs claude --auth` - Set up Claude authentication (interactive)
 - `devs codex --auth` - Set up Codex authentication (interactive)
 - `devs claude --auth --api-key <KEY>` - Set up Claude with API key
 - `devs codex --auth --api-key <KEY>` - Set up Codex with API key
 
-All three commands support `--reset-workspace`, `--live`, and `--env` options.
+All four commands support `--reset-workspace`, `--live`, and `--env` options.
 
 **Adding another agent**: the agents share one code path. `devs_common/agents.py` holds an
 `AgentSpec` per agent (name, display name, and the in-container shell command that reads the
@@ -358,6 +360,15 @@ as `--model`. Inside the container, `hermes` is aliased to `hermes --yolo` (`her
 keeps approval prompts). Note that Hermes exits 0 even when the API call fails, so `devs hermes` reports
 success on e.g. a bad key — read the output.
 
+**Antigravity** (`agy`) is installed in the template image, pinned by the
+`ANTIGRAVITY_CLI_BUILD` build arg plus a checksum per architecture, and root-owned so its
+background self-update can't replace it. Sign in by running `agy` in any container (it prints
+a URL; paste the code back), or set `GEMINI_API_KEY` in the devs env file **and**
+`"modelProvider": "gemini"` in `~/.devs/antigravityconfig/antigravity-cli/settings.json`. The
+key alone has no effect, and with that setting `agy` won't start in a container without the
+key. `agy` is aliased to skip permission prompts (`agy-normal` keeps them). `devs agy`
+passes the prompt as a command-line argument, which Linux caps at 128 KB.
+
 **Agent state persists on the host**, shared by every container, project and the webhook:
 
 | Agent | Host dir | Container path | Env var the agent reads |
@@ -365,6 +376,7 @@ success on e.g. a bad key — read the output.
 | Claude | `~/.devs/claudeconfig` | `/home/node/claudeconfig` | `CLAUDE_CONFIG_DIR` |
 | Codex | `~/.devs/codexconfig` | `/home/node/codexconfig` | `CODEX_HOME` |
 | Hermes | `~/.devs/hermesconfig` | `/home/node/hermesconfig` | `HERMES_HOME` |
+| Antigravity | `~/.devs/antigravityconfig` | `/home/node/.gemini` | none (fixed path) |
 
 That covers logins, settings, session history (resumable after a rebuild) and agent memory.
 Sessions are keyed by workspace path, but memory and global history are shared across
@@ -619,6 +631,7 @@ flake8 devs tests      # Linting
 - `DEVS_CLAUDE_CONFIG_DIR`: Claude config directory (default: `~/.devs/claudeconfig`)
 - `DEVS_CODEX_CONFIG_DIR`: Codex config directory (default: `~/.devs/codexconfig`)
 - `DEVS_HERMES_CONFIG_DIR`: Hermes Agent data directory (default: `~/.devs/hermesconfig`)
+- `DEVS_ANTIGRAVITY_CONFIG_DIR`: Antigravity CLI state directory (default: `~/.devs/antigravityconfig`)
 - `DEVS_TMUX`: Opt-in (`1`/`true`/`yes`) — make tmux the default terminal profile in the
   container and auto-reattach sessions on window load. **Off by default.** See "VS Code
   settings & tmux" below.
