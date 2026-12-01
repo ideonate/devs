@@ -89,7 +89,7 @@ RUN SNIPPET="export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhisto
 ENV DEVCONTAINER=true
 
 # Create workspace and config directories and set permissions
-RUN mkdir -p /workspaces /home/node/claudeconfig /home/node/codexconfig /home/node/hermesconfig \
+RUN mkdir -p /workspaces /home/node/claudeconfig /home/node/codexconfig /home/node/hermesconfig /home/node/.gemini \
       /home/node/.vscode-server/extensions \
       /home/node/.vscode-server/data/Machine && \
   echo '[]' > /home/node/.vscode-server/extensions/extensions.json && \
@@ -212,7 +212,32 @@ RUN ARCH=$(dpkg --print-architecture) && \
   rm -rf /tmp/tailscale.tgz "/tmp/tailscale_${TAILSCALE_VERSION}_${ARCH}" && \
   chmod +x /usr/local/bin/tailscale /usr/local/bin/tailscaled
 
-# Set up environment variables and aliases for Claude, Codex and Hermes
+# Install Google's Antigravity CLI (`agy`). Its installer has no version option, so fetch
+# the build it would download and check it against the published checksum. To upgrade,
+# copy the version/url/sha512 from the installer's manifests, linux_amd64.json and
+# linux_arm64.json (URL in https://antigravity.google/cli/install.sh).
+#
+# Owned by root, because agy replaces its own binary in the background and the node user
+# must not be able to let it drift off the pinned build. State (settings, history, login)
+# lives in /home/node/.gemini, bind-mounted from ~/.devs/antigravityconfig.
+ARG ANTIGRAVITY_CLI_BUILD=1.5.21-6662629461196800
+ARG ANTIGRAVITY_CLI_SHA512_AMD64=bc704c0539f15dcf6f9b0661a68a2a5c18d63ef5e87061b677200e0c2f44cb93ab8920fd3db609cd54b061559620734955112fdc64900ddaa7c48ad621dc06ae
+ARG ANTIGRAVITY_CLI_SHA512_ARM64=1a8bba2c2a1397b614be1df2101c5dad3f238a56332831ff464079ddafa1e893f6b5a68fb05a0f316e50ae4b5297acba93c1ddef230bcfe1192d23c14c49623d
+RUN case "$(dpkg --print-architecture)" in \
+    amd64) AGY_PATH=linux-x64/cli_linux_x64.tar.gz; AGY_SHA="${ANTIGRAVITY_CLI_SHA512_AMD64}" ;; \
+    arm64) AGY_PATH=linux-arm/cli_linux_arm64.tar.gz; AGY_SHA="${ANTIGRAVITY_CLI_SHA512_ARM64}" ;; \
+    *) echo "Antigravity CLI: unsupported architecture" >&2; exit 1 ;; \
+  esac && \
+  curl -fSL --retry 5 --retry-delay 5 --retry-all-errors \
+    "https://storage.googleapis.com/antigravity-public/antigravity-cli/${ANTIGRAVITY_CLI_BUILD}/${AGY_PATH}" \
+    -o /tmp/agy.tar.gz && \
+  echo "${AGY_SHA}  /tmp/agy.tar.gz" | sha512sum -c - && \
+  mkdir /tmp/agy && tar -xzf /tmp/agy.tar.gz -C /tmp/agy antigravity && \
+  install -o root -g root -m 0755 /tmp/agy/antigravity /usr/local/bin/agy && \
+  HOME=/tmp/agy /usr/local/bin/agy --version && \
+  rm -rf /tmp/agy /tmp/agy.tar.gz
+
+# Set up environment variables and aliases for Claude, Codex, Hermes and Antigravity
 RUN for shell_rc in /home/node/.zshrc /home/node/.bashrc; do \
   echo "export CLAUDE_CONFIG_DIR=\"/home/node/claudeconfig\"" >> "$shell_rc" && \
   echo "export CODEX_HOME=\"/home/node/codexconfig\"" >> "$shell_rc" && \
@@ -222,6 +247,8 @@ RUN for shell_rc in /home/node/.zshrc /home/node/.bashrc; do \
   echo "alias codex-normal=\"/usr/local/share/npm-global/bin/codex -c check_for_update_on_startup=false\"" >> "$shell_rc" && \
   echo "alias hermes='/home/node/.local/bin/hermes --yolo \${HERMES_INFERENCE_MODEL:+--model=\$HERMES_INFERENCE_MODEL}'" >> "$shell_rc" && \
   echo "alias hermes-normal='/home/node/.local/bin/hermes \${HERMES_INFERENCE_MODEL:+--model=\$HERMES_INFERENCE_MODEL}'" >> "$shell_rc" && \
+  echo "alias agy='/usr/local/bin/agy --dangerously-skip-permissions'" >> "$shell_rc" && \
+  echo "alias agy-normal='/usr/local/bin/agy'" >> "$shell_rc" && \
   echo "" >> "$shell_rc" && \
   echo "# Auto-activate Python venv if it exists" >> "$shell_rc" && \
   echo "if [ -f /home/node/.devs-venv/workspace-venv/bin/activate ]; then" >> "$shell_rc" && \

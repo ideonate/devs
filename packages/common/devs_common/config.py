@@ -13,6 +13,7 @@ class BaseConfig(ABC):
     CLAUDE_CONFIG_DIR = Path.home() / ".devs" / "claudeconfig"
     CODEX_CONFIG_DIR = Path.home() / ".devs" / "codexconfig"
     HERMES_CONFIG_DIR = Path.home() / ".devs" / "hermesconfig"
+    ANTIGRAVITY_CONFIG_DIR = Path.home() / ".devs" / "antigravityconfig"
 
     def __init__(self) -> None:
         """Initialize base configuration."""
@@ -32,6 +33,13 @@ class BaseConfig(ABC):
         # fields, and devs-webhook releases from before Hermes support don't declare this
         # one. Their `devs-common>=` pin lets a newer devs-common be installed alongside.
         object.__setattr__(self, "hermes_config_dir", hermes_config_dir)
+
+        antigravity_config_env = os.getenv("DEVS_ANTIGRAVITY_CONFIG_DIR")
+        antigravity_config_dir = (
+            Path(antigravity_config_env) if antigravity_config_env else self.ANTIGRAVITY_CONFIG_DIR
+        )
+        # Same bypass as above, for devs-webhook releases without this field
+        object.__setattr__(self, "antigravity_config_dir", antigravity_config_dir)
 
     @property
     def workspaces_dir(self) -> Path:
@@ -108,5 +116,6 @@ class BaseConfig(ABC):
         self.bridge_dir.mkdir(parents=True, exist_ok=True)
         self.claude_config_dir.mkdir(parents=True, exist_ok=True)
         self.codex_config_dir.mkdir(parents=True, exist_ok=True)
-        # Bind-mounted into containers, so it must exist before `devcontainer up`
+        # Bind-mounted into containers, so these must exist before `devcontainer up`
         self.hermes_config_dir.mkdir(parents=True, exist_ok=True)
+        self.antigravity_config_dir.mkdir(parents=True, exist_ok=True)

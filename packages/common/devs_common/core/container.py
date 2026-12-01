@@ -922,7 +922,7 @@ class ContainerManager:
             raise ContainerError(f"Failed to exec command in {dev_name}: {e}")
     
     def exec_agent(self, agent: Union[str, AgentSpec], dev_name: str, workspace_dir: Path, prompt: str, debug: bool = False, stream: bool = True, live: bool = False, extra_env: Optional[Dict[str, str]] = None) -> tuple[bool, str, str, int]:
-        """Execute a coding agent (Claude, Codex, Hermes, ...) in the container.
+        """Execute a coding agent (Claude, Codex, Hermes, Antigravity, ...) in the container.
 
         Args:
             agent: Agent name from ``devs_common.agents.AGENTS``, or an ``AgentSpec``

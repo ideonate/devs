@@ -9,7 +9,7 @@ from devs_common.config import BaseConfig
 
 
 class OlderWebhookConfig(BaseSettings, BaseConfig):
-    """Shaped like a devs-webhook WebhookConfig released before Hermes support."""
+    """Shaped like a devs-webhook WebhookConfig released before Hermes and Antigravity support."""
 
     def __init__(self, **kwargs):
         BaseSettings.__init__(self, **kwargs)
@@ -28,13 +28,16 @@ class OlderWebhookConfig(BaseSettings, BaseConfig):
         return "dev"
 
 
-def test_older_webhook_config_gets_hermes_dir(tmp_path, monkeypatch):
-    """A config without a hermes_config_dir field still constructs and creates the dir."""
+def test_older_webhook_config_gets_newer_agent_dirs(tmp_path, monkeypatch):
+    """A config without the newer agents' dir fields still constructs and creates the dirs."""
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setattr(BaseConfig, "HERMES_CONFIG_DIR", tmp_path / ".devs" / "hermesconfig")
+    monkeypatch.setattr(BaseConfig, "ANTIGRAVITY_CONFIG_DIR", tmp_path / ".devs" / "antigravityconfig")
 
     config = OlderWebhookConfig()
     config.ensure_directories()
 
     assert config.hermes_config_dir == tmp_path / ".devs" / "hermesconfig"
     assert config.hermes_config_dir.is_dir()
+    assert config.antigravity_config_dir == tmp_path / ".devs" / "antigravityconfig"
+    assert config.antigravity_config_dir.is_dir()

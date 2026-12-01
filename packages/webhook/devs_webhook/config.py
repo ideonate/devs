@@ -113,6 +113,12 @@ class WebhookConfig(BaseSettings, BaseConfig):
         default_factory=lambda: Path.home() / ".devs" / "hermesconfig",
         description="Directory for Hermes Agent data: sessions, memory, config (shared with CLI)"
     )
+
+    # Antigravity settings (shared with CLI for interoperability)
+    antigravity_config_dir: Path = Field(
+        default_factory=lambda: Path.home() / ".devs" / "antigravityconfig",
+        description="Directory for Antigravity CLI state: login, settings, history (shared with CLI)"
+    )
     
     # Server settings
     webhook_host: str = Field(default="0.0.0.0", description="Host to bind webhook server")

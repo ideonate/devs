@@ -63,6 +63,15 @@ AGENTS: Dict[str, AgentSpec] = {
                 "${HERMES_INFERENCE_MODEL:+--model=$HERMES_INFERENCE_MODEL}"
             ),
         ),
+        AgentSpec(
+            name="agy",
+            display_name="Antigravity",
+            description="Google Antigravity CLI",
+            # `agy` takes its one-shot prompt as a flag value and its docs promise stdin
+            # only for JSON input, so read stdin in the shell. `--print=` rather than
+            # `-p ` so a prompt starting with "-" isn't taken for a flag.
+            command='agy --dangerously-skip-permissions --print="$(cat)"',
+        ),
     )
 }
 
